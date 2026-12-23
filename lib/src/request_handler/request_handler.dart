@@ -100,7 +100,11 @@ class RequestHandler {
 
     httpResponse.headers.set(HttpHeaders.contentTypeHeader, contentType);
 
-    if (rangeRequest == null) {
+    // ffmpeg reads the invalid 'bytes 0-/*' as an empty file
+    final wholeStreamOfUnknownLength = streamResponse.effectiveStart == 0 &&
+        streamResponse.effectiveEnd == null;
+
+    if (rangeRequest == null || wholeStreamOfUnknownLength) {
       httpResponse.headers.removeAll(HttpHeaders.contentRangeHeader);
       httpResponse.contentLength = streamResponse.sourceLength ?? -1;
       httpResponse.statusCode = HttpStatus.ok;
