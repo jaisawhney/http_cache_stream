@@ -55,6 +55,10 @@ class DownloadPausedException extends DownloadException
   }
 }
 
+class HlsSourceException extends DownloadException {
+  HlsSourceException(Uri uri) : super(uri, 'The source is an HLS playlist');
+}
+
 class HttpStatusCodeException extends DownloadException {
   HttpStatusCodeException(Uri url, int expected, int result)
       : super(

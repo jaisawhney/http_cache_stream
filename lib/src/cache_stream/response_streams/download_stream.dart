@@ -36,6 +36,12 @@ class DownloadStream extends Stream<List<int>> {
         HttpRangeException.validate(
             url, rangeRequest, HttpRangeResponse.parse(streamedResponse));
       }
+      final contentType =
+          streamedResponse.headers[HttpHeaders.contentTypeHeader];
+      if (contentType != null &&
+          contentType.toLowerCase().contains('mpegurl')) {
+        throw HlsSourceException(url);
+      }
       return DownloadStream(streamedResponse);
     } catch (e) {
       streamedResponse.close();

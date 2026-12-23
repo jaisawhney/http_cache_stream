@@ -5,6 +5,7 @@ import 'package:http_cache_stream/src/etc/extensions/file_extensions.dart';
 import '../../etc/extensions/future_extensions.dart';
 import '../../models/cache_config/stream_cache_config.dart';
 import '../../models/cache_files/cache_files.dart';
+import '../../models/exceptions/http_exceptions.dart';
 import '../../models/exceptions/invalid_cache_exceptions.dart';
 import '../../models/metadata/cache_metadata.dart';
 import '../../models/metadata/cached_response_headers.dart';
@@ -135,6 +136,8 @@ class CacheDownloader {
       } on InvalidCacheException catch (e) {
         _invalidCache ??= e;
         _validatedHeaders = null;
+        rethrow;
+      } on HlsSourceException {
         rethrow;
       } catch (e) {
         onError(e);

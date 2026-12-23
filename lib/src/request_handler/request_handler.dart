@@ -4,6 +4,7 @@ import 'dart:io';
 import '../cache_stream/http_cache_stream.dart';
 import '../etc/mime_types.dart';
 import '../models/cache_config/stream_cache_config.dart';
+import '../models/exceptions/http_exceptions.dart';
 import '../models/exceptions/invalid_cache_exceptions.dart';
 import '../models/http_range/http_range.dart';
 import '../models/http_range/http_range_request.dart';
@@ -143,6 +144,11 @@ class RequestHandler {
             _request.response.headers
                 .set(HttpHeaders.contentRangeHeader, 'bytes */$sourceLength');
           }
+        case HlsSourceException():
+          // relative segment urls must resolve against the source, not the proxy
+          _request.response.headers
+              .set(HttpHeaders.locationHeader, e.uri.toString());
+          statusCode = HttpStatus.found;
         case TimeoutException():
           statusCode = HttpStatus.gatewayTimeout;
         default:

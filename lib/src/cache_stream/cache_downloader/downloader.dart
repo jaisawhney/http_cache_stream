@@ -66,7 +66,7 @@ class Downloader {
           }
         } catch (e) {
           downloadStream?.cancel();
-          if (e is InvalidCacheException) {
+          if (e is InvalidCacheException || e is HlsSourceException) {
             rethrow;
           } else if (!isActive) {
             break;

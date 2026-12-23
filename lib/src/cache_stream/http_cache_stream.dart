@@ -271,7 +271,7 @@ class HttpCacheStream {
           } else {
             _addError(e, closeRequests: true);
           }
-          if (!isRetained) rethrow;
+          if (!isRetained || e is HlsSourceException) rethrow;
           await Future.delayed(const Duration(seconds: 5));
           continue;
         } finally {
