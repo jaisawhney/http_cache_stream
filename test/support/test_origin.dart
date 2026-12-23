@@ -164,6 +164,9 @@ class TestOrigin {
     if (drop != null && drop < body.length) {
       dropAfterBytes = null; // one-shot
       final socket = await response.detachSocket(writeHeaders: true);
+      if (chunkedTransferEncoding) {
+        socket.write('${drop.toRadixString(16)}\r\n');
+      }
       socket.add(Uint8List.sublistView(body, 0, drop));
       await socket.flush();
       socket.destroy();

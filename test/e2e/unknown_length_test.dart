@@ -48,4 +48,14 @@ void main() {
     await expectLater(fetched, throwsA(isA<HttpException>()));
     gate.complete();
   });
+
+  test('a dropped download without range support carries on where it was',
+      () async {
+    h.origin.dropAfterBytes = 100 * 1000;
+
+    final res = await h.fetch(h.manager.getCacheUrl(source));
+
+    expect(Payload.hash(res.body), h.payloadHash);
+    expect(h.origin.rangeHeaders, [null, null]);
+  });
 }

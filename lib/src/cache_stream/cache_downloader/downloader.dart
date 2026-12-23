@@ -74,9 +74,10 @@ class Downloader {
             await _pauseCounter.onResume;
           } else {
             onError(e);
+            // exoplayer restarts a stream of unknown length after 8 silent seconds
             await (_pauseCounter.isPaused
                 ? _pauseCounter.onResume
-                : Future.delayed(const Duration(seconds: 5)));
+                : Future.delayed(const Duration(seconds: 1)));
           }
         }
       }

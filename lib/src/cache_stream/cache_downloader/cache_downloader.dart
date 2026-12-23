@@ -21,6 +21,7 @@ class CacheDownloader {
   final _completer = Completer<void>();
   int _position;
   bool _paused = false;
+  int _bytesToSkip = 0;
 
   ///Used to validate cache response when resuming a previous partial download
   final CachedResponseHeaders? _resumeHeaders;
@@ -72,7 +73,17 @@ class CacheDownloader {
     try {
       try {
         await _downloader.download(
-          downloadRange: () => IntRange(downloadPosition),
+          downloadRange: () {
+            _bytesToSkip = 0;
+            final headers = _validatedHeaders ?? _resumeHeaders;
+            if (headers == null || headers.canResumeDownload()) {
+              return IntRange(downloadPosition);
+            }
+
+            // without range support it can only start over, so skip what's already saved
+            _bytesToSkip = downloadPosition;
+            return IntRange.full();
+          },
           onError: (error) {
             onError(error);
           },
@@ -91,6 +102,15 @@ class CacheDownloader {
                 downloadPosition); //Emit current position to update progress and process queued requests
           },
           onData: (data) {
+            if (_bytesToSkip > 0) {
+              if (data.length <= _bytesToSkip) {
+                _bytesToSkip -= data.length;
+                return;
+              }
+              data = data.sublist(_bytesToSkip);
+              _bytesToSkip = 0;
+            }
+
             assert(_validatedHeaders != null,
                 'Bad state: No validated headers onData');
             _position += data.length;
