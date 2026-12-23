@@ -56,10 +56,14 @@ class RequestHandler {
       timeoutTimer.cancel();
       _requestClosed = true; //Response is now being handled via socket
 
+      final chunked = _request.response.contentLength < 0;
+      _request.response.headers.chunkedTransferEncoding = chunked;
+
       final socketHandler = _socketHandler = SocketHandler(
           await _request.response.detachSocket(writeHeaders: true));
       await socketHandler.writeResponse(
-          streamResponse.stream, cacheStream.config.readTimeout);
+          streamResponse.stream, cacheStream.config.readTimeout,
+          chunked: chunked);
       _socketHandler = null; //Clear the socket handler after done.
     } catch (e) {
       closeWithError(e, cacheStream.metadata.headers);

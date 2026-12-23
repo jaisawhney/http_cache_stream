@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 
@@ -32,5 +33,19 @@ void main() {
     expect(res.statusCode, 200);
     expect(res.header('content-range'), isNull);
     expect(Payload.hash(res.body), h.payloadHash);
+  });
+
+  test('a stream of unknown length that stops early is an error', () async {
+    final gate = Completer<void>();
+    h.origin
+      ..responseBodyGate = gate
+      ..responseBodyGateAfterBytes = 64 * 1024;
+    final stream = h.manager.createStream(source);
+
+    final fetched = h.fetch(h.manager.getCacheUrl(source));
+    Timer(const Duration(milliseconds: 300), () => stream.dispose(force: true));
+
+    await expectLater(fetched, throwsA(isA<HttpException>()));
+    gate.complete();
   });
 }
