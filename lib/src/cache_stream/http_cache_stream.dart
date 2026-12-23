@@ -116,7 +116,9 @@ class HttpCacheStream {
     final responseHeaders = _cachedResponseHeaders;
     final range = IntRange.validate(start, end, responseHeaders?.sourceLength);
 
-    if (responseHeaders != null && state.isComplete) {
+    // a finished partial file can't be renamed on windows while a response
+    // reads it, so serve it as is instead of waiting for the rename
+    if (responseHeaders != null && state.filePosition == state.sourceLength) {
       return FileStreamResponse(range, files, responseHeaders);
     }
 

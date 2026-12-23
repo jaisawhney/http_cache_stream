@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -139,4 +141,29 @@ void main() {
 
     await stream.dispose();
   });
+
+  test('a finished file still being read is served without waiting', () async {
+    final source = h.origin.url('/media/file.mp3');
+    final gate = Completer<void>();
+    h.origin
+      ..responseBodyGate = gate
+      ..responseBodyGateAfterBytes = 64 * 1024;
+    final stream = h.manager.createStream(source);
+    stream.download().ignore();
+    while ((await stream.refreshCacheState()).filePosition == 0) {
+      await Future<void>.delayed(const Duration(milliseconds: 10));
+    }
+    final reader = await File('${stream.cacheFile.path}.part').open();
+    final renameFailed = expectLater(stream.cacheStateStream,
+        emitsThrough(emitsError(isA<FileSystemException>())));
+
+    gate.complete();
+    await renameFailed;
+    final res = await h
+        .fetch(h.manager.getCacheUrl(source))
+        .timeout(const Duration(seconds: 3));
+
+    expect(Payload.hash(res.body), h.payloadHash);
+    await reader.close();
+  }, testOn: 'windows');
 }
